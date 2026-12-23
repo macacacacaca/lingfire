@@ -1,0 +1,6 @@
+node_modules/
+dist*/
+# Working files of the pictures and the film
+design/
+.DS_Store
+.claude/

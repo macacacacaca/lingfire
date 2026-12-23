@@ -1,0 +1,446 @@
+#game {
+  position: relative;
+  width: 380px;
+  height: 548px;
+  overflow: hidden;
+  background: #05070d;
+  color: #f2f4f8;
+  --glow: #6ff0c8;
+}
+
+#game[data-realm='1'] { --glow: #62c4ff; }
+#game[data-realm='2'] { --glow: #ffcf57; }
+#game[data-realm='3'] { --glow: #c39bff; }
+#game[data-realm='4'] { --glow: #ff8f6e; }
+#game[data-realm='5'] { --glow: #8ea0ff; }
+#game[data-realm='6'] { --glow: #5ff5cf; }
+#game[data-realm='7'] { --glow: #ffe596; }
+#game[data-realm='8'] { --glow: #b9c6ff; }
+#game[data-realm='9'] { --glow: #fff0b3; }
+
+#game:focus {
+  outline: none;
+}
+
+#game > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#game > canvas {
+  transition: opacity 0.25s;
+}
+
+#game > canvas.is-loading {
+  opacity: 0;
+}
+
+#game > canvas ~ * {
+  pointer-events: none;
+}
+
+#game button {
+  pointer-events: auto;
+}
+
+#game :focus-visible {
+  outline-color: var(--glow);
+}
+
+.game-top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 18px;
+  background: linear-gradient(rgb(3 5 10 / 0.72), rgb(3 5 10 / 0));
+}
+
+.game-top .icon-button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+#pin-game[aria-pressed='true'] {
+  color: var(--glow);
+}
+
+#pin-game[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.game-realm {
+  flex: 1;
+}
+
+.game-realm strong {
+  margin-right: 8px;
+  font: 600 20px/1.2 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'Songti TC', serif;
+  letter-spacing: 0.06em;
+}
+
+.game-realm span,
+.game-flow span {
+  font-size: 12px;
+  color: rgb(242 244 248 / 0.72);
+}
+
+.game-flow {
+  text-align: right;
+  line-height: 1.3;
+}
+
+.game-flow strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--glow);
+}
+
+.game-stone {
+  position: absolute;
+  top: 48px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  border-radius: 10px;
+  text-align: right;
+  line-height: 1.3;
+  text-shadow: 0 1px 4px #000, 0 0 10px #000;
+}
+
+.game-stone:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.game-stone strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--stone) 60%, white);
+}
+
+.game-stone small {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: rgb(242 244 248 / 0.8);
+}
+
+.game-stone.is-idle {
+  opacity: 0.85;
+}
+
+#game .game-stone.is-away {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.game-stones canvas {
+  width: 44px;
+  height: 44px;
+}
+
+.game-stone canvas {
+  width: 40px;
+  height: 40px;
+}
+
+.game-stones {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.game-stones:empty {
+  display: none;
+}
+
+.game-stones strong,
+.game-stones span {
+  display: block;
+}
+
+.game-stones strong {
+  font-size: 15px;
+}
+
+.game-stones span {
+  color: rgb(242 244 248 / 0.72);
+}
+
+.game-boss {
+  position: absolute;
+  inset: 54px 40px auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  font-size: 12px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+.game-boss[hidden] {
+  display: none;
+}
+
+.game-life,
+.game-bar {
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.game-life {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+
+.game-life i,
+.game-bar i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
+}
+
+.game-life i {
+  background: linear-gradient(90deg, #ff5a4d, #ffb35c);
+}
+
+.game-title {
+  position: absolute;
+  inset: 196px 0 auto;
+  text-align: center;
+  opacity: 0;
+}
+
+.game-title.is-high {
+  top: 74px; /* above the cultivator, whose new clothes should be seen */
+}
+
+.game-title strong {
+  display: block;
+  font: 600 60px/1.15 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'Songti TC', serif;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  text-shadow: 0 0 26px var(--glow), 0 2px 12px rgb(0 0 0 / 0.8);
+}
+
+.game-title span {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-shadow: 0 0 3px #000, 0 1px 6px #000, 0 0 14px #000;
+}
+
+.game-title.is-on {
+  opacity: 1;
+  animation: game-title 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.game-title,
+.game-say,
+.game-stone {
+  transition: opacity 0.45s, visibility 0.45s;
+}
+
+@keyframes game-title {
+  from { opacity: 0; transform: scale(1.35); filter: blur(6px); }
+}
+
+.game-card {
+  position: absolute;
+  inset: 104px 30px auto;
+  padding: 20px 20px 18px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 14px;
+  background: rgb(6 9 16 / 0.94);
+  text-align: center;
+}
+
+.game-card h2 {
+  display: block;
+  margin-bottom: 8px;
+  font: 600 26px/1.2 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'Songti TC', serif;
+  letter-spacing: 0.08em;
+}
+
+.game-card p {
+  color: rgb(242 244 248 / 0.82);
+  line-height: 1.7;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+
+.game-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.game-buttons button {
+  min-width: 108px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.12);
+  font-weight: 600;
+}
+
+.game-buttons button:first-child {
+  background: var(--glow);
+  color: #0a0d14;
+}
+
+/* After a fight the player is still clicking: the buttons wait a moment, or nobody would see the card. */
+.game-card:has(.game-stones:empty) button {
+  animation: game-wake 1.2s step-end;
+}
+
+@keyframes game-wake {
+  from { pointer-events: none; }
+}
+
+.game-buttons button:hover {
+  filter: brightness(1.12);
+}
+
+.game-say {
+  position: absolute;
+  inset: auto 20px 82px;
+  text-align: center;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #000, 0 0 10px #000;
+  opacity: 0;
+}
+
+.game-say.is-on {
+  opacity: 1;
+}
+
+.game-bottom {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 12px;
+  height: 84px;
+  padding: 0 16px 14px;
+  background: linear-gradient(rgb(3 5 10 / 0), rgb(3 5 10 / 0.82) 45%);
+}
+
+.game-count span,
+.game-side span {
+  display: block;
+  font-size: 12px;
+  color: rgb(242 244 248 / 0.72);
+}
+
+.game-count .is-guard {
+  width: max-content;
+  transform-origin: left;
+  font-size: 14px;
+  color: #ffcf57;
+  white-space: nowrap;
+}
+
+.game-count strong {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-side {
+  text-align: right;
+}
+
+.game-side strong {
+  display: block;
+  transform-origin: right;
+  font-size: 15px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-stone[hidden],
+.game-side[hidden],
+.game-act[hidden],
+.game-card[hidden] {
+  display: none;
+}
+
+.game-act {
+  position: relative;
+  overflow: hidden;
+  min-width: 132px;
+  padding: 6px 14px;
+  border: 1px solid var(--glow);
+  border-radius: 10px;
+  background: rgb(6 9 16 / 0.8);
+  line-height: 1.25;
+}
+
+.game-act i {
+  position: absolute;
+  inset: 0;
+  background: var(--glow);
+  opacity: 0.28;
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+
+.game-act b {
+  display: block;
+  position: relative;
+  font-size: 15px;
+}
+
+.game-act small {
+  position: relative;
+  font-size: 11px;
+}
+
+.game-act.is-ready i {
+  opacity: 1;
+}
+
+.game-act.is-ready {
+  color: #0a0d14;
+  animation: game-ready 1.6s ease-in-out infinite;
+}
+
+@keyframes game-ready {
+  50% { filter: brightness(1.18); }
+}
+
+.game-act:disabled {
+  color: rgb(242 244 248 / 0.8);
+}
+
+.game-bar { /* in three parts, like the stages of a realm */
+  grid-column: 1 / -1;
+  height: 5px;
+  mask: linear-gradient(90deg, #000 calc(100% / 3 - 1px), #0000 0 calc(100% / 3 + 1px), #000 0 calc(200% / 3 - 1px), #0000 0 calc(200% / 3 + 1px), #000 0);
+}
+
+.game-bar i {
+  background: var(--glow);
+  transform: scaleX(0);
+}
+
+.still .game-title.is-on,
+.still .game-act.is-ready {
+  animation: none;
+}

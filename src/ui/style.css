@@ -1,0 +1,680 @@
+/*
+ * Every color is written once, for a light and a dark panel. The picture at the top is always a night, so it takes the second one.
+ */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1d1b1a, #f5f2ed);
+  --ink-soft: light-dark(#555251, #b3b0b0);
+  --line: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+  --hover: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%));
+  --field: light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 7%));
+  --alarm: light-dark(#b3261e, #ff8a7a);
+}
+
+/*
+ * One palette for each tier: the flame from its edge to the hot core, the accent for text and the ground of the panel.
+ * The body has the tier of the main limit, a row for another limit has its own.
+ */
+[data-tier='0'] {
+  --edge: light-dark(#1c33b8, #2438e0);
+  --outer: light-dark(#2a68ec, #2f6bff);
+  --middle: light-dark(#56a8fb, #4fb2ff);
+  --inner: light-dark(#b4e2ff, #a8e6ff);
+  --core: light-dark(#ffffff, #f8ffff);
+  --accent: light-dark(#1d5cb8, #7db4ff);
+  --ground: light-dark(#f6f9fe, #0b1022);
+}
+
+[data-tier='1'] {
+  --edge: light-dark(#045f6c, #046a80);
+  --outer: light-dark(#0a9485, #0aa297);
+  --middle: light-dark(#36c9a9, #38dab5);
+  --inner: light-dark(#b2f3dd, #b0fbdc);
+  --core: light-dark(#ffffff, #fafff6);
+  --accent: light-dark(#0a6b62, #4fdcc0);
+  --ground: light-dark(#f4fbf9, #08141a);
+}
+
+[data-tier='2'] {
+  --edge: light-dark(#c06000, #e87000);
+  --outer: light-dark(#ee9a00, #ffa800);
+  --middle: light-dark(#ffc824, #ffd93b);
+  --inner: light-dark(#ffee96, #fff3a0);
+  --core: light-dark(#fffef2, #fffef0);
+  --accent: light-dark(#765800, #ffe066);
+  --ground: light-dark(#fffbf1, #121115);
+}
+
+[data-tier='3'] {
+  --edge: light-dark(#ad2a08, #c41f12);
+  --outer: light-dark(#e8551a, #f4551a);
+  --middle: light-dark(#fd942f, #ff9a2e);
+  --inner: light-dark(#ffd591, #ffd98a);
+  --core: light-dark(#fffaf0, #fffbe8);
+  --accent: light-dark(#a03e00, #ffa54a);
+  --ground: light-dark(#fff8f4, #160f12);
+}
+
+[data-tier='4'] {
+  --edge: light-dark(#700a1d, #85081f);
+  --outer: light-dark(#c01926, #e0242e);
+  --middle: light-dark(#ee4d36, #ff5b3c);
+  --inner: light-dark(#ffb298, #ffb48a);
+  --core: light-dark(#fff6ee, #fff3e2);
+  --accent: light-dark(#9c1622, #ff7a66);
+  --ground: light-dark(#fff7f6, #140b10);
+}
+
+body,
+[data-tier='5'] {
+  --edge: light-dark(#55555c, #44444a);
+  --outer: light-dark(#7c7c84, #77777e);
+  --middle: light-dark(#9c9ca3, #99999f);
+  --inner: light-dark(#c4c4ca, #bbbbc0);
+  --core: light-dark(#ececf0, #dddde0);
+  --accent: light-dark(#56565e, #b9b9c0);
+  --ground: light-dark(#f6f6f8, #111215);
+}
+
+/* The metal of each level, for its name and marks. */
+
+[data-level='0'] {
+  --metal: light-dark(#5e6068, #a2a6b0);
+}
+
+[data-level='1'] {
+  --metal: light-dark(#8d4b20, #db955f);
+}
+
+[data-level='2'] {
+  --metal: light-dark(#5a6572, #cbd3dc);
+}
+
+[data-level='3'] {
+  --metal: light-dark(#7d5900, #f7cb52);
+}
+
+[data-level='4'] {
+  --metal: light-dark(#0b6b62, #c3f3eb);
+}
+
+[data-level='5'] {
+  --metal: light-dark(#1262b8, #74cbff);
+}
+
+[data-level='6'] {
+  --metal: light-dark(#6330bd, #b995ff);
+}
+
+[data-level='7'] {
+  --metal: light-dark(#a3123a, #ff8093);
+}
+
+/* Page */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 13px/1.5 system-ui, 'Segoe UI Variable', 'PingFang TC', 'Microsoft JhengHei UI', sans-serif;
+  cursor: default;
+  user-select: none;
+  transition: background-color 0.7s var(--delay, 0s);
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+h2 {
+  margin-bottom: 4px;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 10px 0 16px;
+}
+
+/* It lies on the picture, or on the panel where there is none. */
+body:has(.hero:not([hidden])) header {
+  color-scheme: dark;
+  color: var(--ink);
+}
+
+.scrolled header,
+body:has(.hero[hidden]) header {
+  background: var(--ground);
+}
+
+header h1 {
+  flex: 1;
+  font-size: 14px;
+}
+
+header .brand {
+  font: 600 19px/1.2 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'Songti TC', serif;
+}
+
+#button-back {
+  margin-left: -8px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  color: var(--ink-soft);
+}
+
+.icon-button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.busy svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy svg {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* The picture at the top. It begins behind the header, and its lower edge goes over into the panel. */
+
+.hero {
+  position: relative;
+  height: 250px;
+  margin-top: -40px;
+  overflow: hidden;
+  color-scheme: dark;
+  background: var(--ground);
+  color: var(--ink);
+  --ink-soft: #b8bdc9;
+  text-shadow: 0 1px 5px rgb(4 7 16 / 65%);
+}
+
+.hero canvas {
+  display: block;
+  width: 380px;
+  height: 250px;
+  mask-image: linear-gradient(#000 84%, transparent);
+}
+
+.probe {
+  display: none;
+}
+
+/* What the hero says */
+
+.plan {
+  position: absolute;
+  top: 46px;
+  left: 16px;
+}
+
+.label,
+.soft {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.left {
+  display: flex;
+  height: 74px;
+  align-items: baseline;
+  transform-origin: 0 80%;
+  line-height: 76px;
+}
+
+.digits {
+  margin: 0 3px 0 5px;
+  font-size: 68px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.word {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.word:last-child {
+  font-size: 30px;
+}
+
+.unknown .left {
+  display: none;
+}
+
+.unknown .tier-name {
+  margin-top: 4px;
+  max-width: 190px;
+  line-height: 1.35;
+  text-wrap: balance;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.facts {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.tier-name {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.reset {
+  font-weight: 500;
+}
+
+/* The name of the lamp and its seven marks, right under its foot */
+.plaque {
+  position: absolute;
+  bottom: 0;
+  left: 298px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  translate: -50%;
+}
+
+.level-name {
+  margin-right: 4px;
+  color: var(--metal);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pip {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--ink-soft);
+  rotate: 45deg;
+}
+
+.pip.on {
+  border-color: var(--metal);
+  background: var(--metal);
+}
+
+/* Sections below the hero */
+
+section {
+  position: relative;
+  padding: 10px 16px;
+}
+
+.notices {
+  padding-bottom: 2px;
+}
+
+.credit {
+  margin: 0 0 8px;
+}
+
+.credit span {
+  display: block;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 6px;
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  margin-block: 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-wrap: pretty;
+}
+
+.notice svg {
+  margin-top: 1px;
+  color: var(--alarm);
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-block: 10px 4px;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  border-radius: 2px;
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/*
+ * Token use: name, tokens and price line up in three columns, in the periods and in the details.
+ * Today comes first and largest. Its second line begins at the left edge, like the number in the hero.
+ */
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 92px 100px;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+}
+
+.columns > :not(:first-child) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.period {
+  height: 28px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  width: calc(100% + 16px);
+  border-radius: 8px;
+}
+
+.period:hover {
+  background: var(--hover);
+}
+
+.period > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.period > :nth-child(2) {
+  font-weight: 600;
+}
+
+.period svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ink-soft);
+}
+
+.period[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.today {
+  grid-template: 26px 34px / 1fr auto;
+  height: 66px;
+  align-items: baseline;
+  align-content: center;
+}
+
+.today > :nth-child(2) {
+  font-weight: 400;
+}
+
+.today > :nth-child(3) {
+  text-align: start;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+.today > :nth-child(4) {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#open-game {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 66px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  font-size: 12px;
+}
+
+#open-game::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.details {
+  margin: 2px 0 8px;
+  padding: 0 0 4px 12px;
+  border-left: 1px solid var(--accent);
+}
+
+.details .columns {
+  min-height: 22px;
+  font-size: 12px;
+}
+
+.details h3 {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.details h3:first-child {
+  margin-top: 0;
+}
+
+/* Other limits: a wick that burns from the right. The cord is what is left, to scale. */
+
+.limits {
+  display: grid;
+  gap: 10px;
+  padding-block: 8px 12px;
+}
+
+.limit > :first-child > :last-child {
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+}
+
+.limit strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.limit .row svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  color: var(--accent);
+}
+
+.wick {
+  position: relative;
+  height: 16px;
+  margin-right: 5px;
+}
+
+.wick::before,
+.cord {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--outer), var(--middle));
+}
+
+.wick::before {
+  content: '';
+  right: 0;
+  background: var(--line);
+}
+
+.wick svg {
+  position: absolute;
+  top: -1px;
+  width: 10px;
+  height: 13px;
+  margin-left: -5px;
+  stroke: none;
+}
+
+.ember-outer {
+  fill: var(--outer);
+}
+
+.ember-inner {
+  fill: var(--inner);
+}
+
+[data-tier='5'] > .wick svg {
+  display: none;
+}
+
+/* Sync, and the settings page */
+
+footer {
+  padding: 5px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+
+footer .setting > :last-child {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+select,
+.button {
+  flex: none;
+  padding: 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.button:hover {
+  background: var(--hover);
+}
+
+input[type='checkbox'] {
+  display: block;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.path {
+  overflow-wrap: anywhere;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+p + p,
+.buttons + p {
+  margin-top: 6px;
+}
+
+/* Lines are for the settings page. The usage page has only one, above the footer. */
+section:not(.tokens, .limits) + section:not(.tokens, .limits) {
+  border-top: 1px solid var(--line);
+}
+
+/* No motion: effects are off, the system asks for less motion, or the window is closed. */
+
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}

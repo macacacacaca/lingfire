@@ -1,0 +1,92 @@
+{
+  "name": "lingfire",
+  "productName": "Lingfire",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Menu bar / system tray app that shows how many Claude Code tokens you have used, what they would cost at API prices, and how much of your plan limits is left.",
+  "license": "MIT",
+  "author": "macacacacaca",
+  "homepage": "https://github.com/macacacacaca/lingfire",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/macacacacaca/lingfire.git"
+  },
+  "bugs": "https://github.com/macacacacaca/lingfire/issues",
+  "type": "module",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "test:app": "electron test/app-smoke.mjs",
+    "icons": "electron scripts/make-icons.mjs",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.macacacacaca.lingfire",
+    "productName": "Lingfire",
+    "artifactName": "Lingfire-${version}-${os}-${arch}.${ext}",
+    "publish": null,
+    "files": [
+      "src",
+      "assets"
+    ],
+    "extraResources": [
+      "LICENSE",
+      "CREDITS.md"
+    ],
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "zh_TW",
+      "zh-TW"
+    ],
+    "afterAllArtifactBuild": "scripts/smaller-dmg.mjs",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "minimumSystemVersion": "14.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "dmg": {
+      "writeUpdateInfo": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "buildUniversalInstaller": false,
+      "differentialPackage": false
+    }
+  }
+}

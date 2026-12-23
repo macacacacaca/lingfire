@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script type="module">
+  import { trayFrames } from '../src/ui/tray-pictures.js';
+
+  // A full supply, for the moment before the app knows the real numbers.
+  window.drawTray = (sizes) => trayFrames({ used: 0, tier: 0, level: 0 }, { sizes, dark: true }, null)[0];
+</script>
