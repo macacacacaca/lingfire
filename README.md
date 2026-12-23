@@ -2,7 +2,7 @@
 
 在 Mac 選單列或 Windows 系統匣，隨時看到 Claude Code 用了多少 token、還剩多少額度、等於多少美元。等它工作的時候，還能用這些 token 修仙。
 
-[下載](../../releases/latest) · [安裝](#安裝) · [修仙小遊戲](#修仙小遊戲) · [English](#english)
+[下載](../../releases/latest) · [安裝](#安裝) · [宣傳片](#宣傳片) · [修仙小遊戲](#修仙小遊戲) · [English](#english)
 
 ![左邊是用量面板，中間是修仙畫面，右邊是打 boss 的畫面。](docs/panels.webp)
 
@@ -15,6 +15,12 @@
 - **雲端同步**：把好幾台電腦的用量加在一起。
 
 這不是 Anthropic 的官方產品，也和 Anthropic 沒有關係。
+
+## 宣傳片
+
+https://github.com/user-attachments/assets/09066020-0652-4451-8dc4-f730e77bf4a3
+
+40 秒，按播放就能看。一開始是靜音，按喇叭圖示就有聲音。畫面裡的數字都是示意，用到的 3D 模型作者列在 [CREDITS.md](CREDITS.md#宣傳片)。
 
 ## 安裝
 
@@ -172,6 +178,8 @@ Lingfire (靈火錄, "record of the spirit fire") sits in the Mac menu bar or th
 - **What it is worth:** the same tokens at Claude API prices. This is a conversion, not your bill.
 - **A small xiuxian (cultivation) game:** your tokens become spirit stones, you slay demons and rise through ten realms while Claude Code works. It uses no extra tokens.
 - **Sync:** adds up several computers through a cloud folder you choose.
+
+There is also a [40-second film](#宣傳片). It starts muted, so click the speaker to hear it.
 
 Lingfire makes no network connections itself, and it never uses or stores your Claude sign-in details. The plan name and the prices of newer models come from Claude Code's settings file (`~/.claude.json`); the account details in that file are neither used nor stored. Claude Code looks up the plan limits.
 
