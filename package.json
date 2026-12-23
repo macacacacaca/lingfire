@@ -1,7 +1,7 @@
 {
   "name": "lingfire",
   "productName": "Lingfire",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Menu bar / system tray app that shows how many Claude Code tokens you have used, what they would cost at API prices, and how much of your plan limits is left.",
   "license": "MIT",

@@ -47,7 +47,7 @@ Mac 需要 macOS 14 以上，Windows 需要 Windows 10 以上。
 
 **Windows**：執行 `.exe` 安裝檔。如果出現藍色的 SmartScreen 畫面，按「其他資訊 → 仍要執行」。每次更新版本都可能再出現一次。圖示可能收在工作列右下角的 `^` 裡，可以把它拖出來。如果 Windows 說它被「智慧型應用程式控制」封鎖，而且沒有「仍要執行」可以按，這台電腦就裝不了這個沒有簽章的版本。
 
-Windows 版目前只在 GitHub 的 Windows 電腦上自動測試過，還沒有人在自己的電腦上用過。遇到問題，請到 [Issues](../../issues) 告訴我。
+Windows 版實際用過的人還不多。遇到問題，請到 [Issues](../../issues) 告訴我。
 
 打開後，面板會出現在選單列或系統匣的圖示旁邊，點別的地方就會收起來。之後左鍵點圖示打開面板，右鍵有選單。如果圖示被瀏海或其他圖示擠掉，再打開一次 App 就會出現面板。
 
@@ -75,7 +75,7 @@ Windows 版目前只在 GitHub 的 Windows 電腦上自動測試過，還沒有�
 
 選單列或系統匣的圖示只看額度，剩越少，火焰越矮。今天升到鑽石以上時，旁邊會多出小星星。
 
-每跨過一級會播一次特效，額度用完和重置時也會。不想要動畫，可以在「設定」關掉「動畫特效」；電腦如果開了「減少動態效果」，也不會播。
+每跨過一級會播一次特效，額度用完和重置時也會，首頁還會配上音效。不想要動畫，可以在「設定」關掉「動畫特效」；電腦如果開了「減少動態效果」，也不會播。
 
 ## 修仙小遊戲
 
@@ -112,7 +112,9 @@ Windows 版目前只在 GitHub 的 Windows 電腦上自動測試過，還沒有�
 
 </details>
 
-面板平常點到別的視窗就會關。想一邊工作一邊看，按遊戲右上角的圖釘。
+面板平常點到別的視窗就會關。想一邊工作一邊看，按遊戲右上角的圖釘，或按住最上面那一排，把面板拖到想放的地方。拖開的面板會留在那裡，下次也在那裡打開。要放回圖示旁邊，拖回去就好，或按「設定」裡的「移回圖示旁」。
+
+遊戲有音效：下品靈石像木魚，中品像古箏，上品像磬，極品全部一起響，連續飛來就沿著宮商角徵羽往上爬。按右上角的喇叭可以關掉，大小聲在「設定」的「音效」調。面板關著就不會出聲。
 
 **遊戲不會多用 token。** 它只讀已經寫好的用量紀錄，不呼叫 AI，不連網，也不會多查方案額度。面板一關就完全停下來。
 
@@ -162,12 +164,12 @@ npm run dist     # 打包到 dist/
 
 `src/core` 負責計算和同步，`src/main` 是選單列和視窗，`src/ui` 是畫面，`src/ui/game` 是遊戲。
 
-火盆、場景、人物、妖獸、boss 和靈石，是用公開素材庫的 3D 模型在 Blender 裡算成圖片的。作者、來源和授權都列在 [CREDITS.md](CREDITS.md)，App 的設定頁也看得到。
+火盆、場景、人物、妖獸、boss 和靈石，是用公開素材庫的 3D 模型在 Blender 裡算成圖片的。作者、來源和授權都列在 [CREDITS.md](CREDITS.md)，App 的設定頁也看得到。音效在 `src/ui/sounds`，是用公開的樂器錄音和程式合成做的。
 
 ## 授權
 
 - **程式碼**：[MIT](LICENSE)。可以自由使用、修改和散布，只要保留授權聲明。
-- **圖片**（`src/ui/fire`、`src/ui/game/art`、`src/ui/game/stones`、`assets`、`build` 和 `docs` 裡的圖檔）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)。圖裡用到的 3D 模型和材質屬於原作者，再使用這些圖片時，請連同 [CREDITS.md](CREDITS.md) 裡的作者一起標示，那裡有現成的寫法。
+- **圖片和音效**（`src/ui/fire`、`src/ui/game/art`、`src/ui/game/stones`、`src/ui/sounds`、`assets`、`build` 和 `docs` 裡的檔案）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)。圖裡用到的 3D 模型和材質屬於原作者，再使用這些圖片時，請連同 [CREDITS.md](CREDITS.md) 裡的作者一起標示，那裡有現成的寫法。
 
 ## English
 
@@ -187,10 +189,12 @@ Lingfire makes no network connections itself, and it never uses or stores your C
 
 **Mac:** open the `.dmg`, drag Lingfire to Applications and open it from there. The app has no paid Apple signature, so the first launch is blocked. Click **Done** (not **Move to Trash**), go to System Settings > Privacy & Security, scroll down, click **Open Anyway** and confirm with your Mac password. The button is there for only about an hour; if it is gone, open the app again.
 
-**Windows:** run the `.exe`. If SmartScreen appears, choose **More info > Run anyway**. If Smart App Control blocks it, this unsigned version cannot be installed on that computer. So far the Windows version has only been tested automatically on GitHub's Windows computers, not by a person, so please report problems in [Issues](../../issues).
+**Windows:** run the `.exe`. If SmartScreen appears, choose **More info > Run anyway**. If Smart App Control blocks it, this unsigned version cannot be installed on that computer. The Windows version has been used less than the Mac version so far, so please report problems in [Issues](../../issues).
 
-The panel opens next to the icon in the menu bar or system tray and closes when you click elsewhere. Left-click the icon to open it again, right-click for a menu.
+The panel opens next to the icon in the menu bar or system tray and closes when you click elsewhere. Left-click the icon to open it again, right-click for a menu. Drag its top row to put it anywhere on the screen; there it stays open and opens again the next time.
 
-**License:** the code is [MIT](LICENSE). The pictures are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); they were made with models and materials by the authors in [CREDITS.md](CREDITS.md), so please credit them too.
+The game has sounds. The speaker at its top right turns them off, and the settings have three levels of loudness. A closed panel is always silent.
+
+**License:** the code is [MIT](LICENSE). The pictures and sounds are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the pictures were made with models and materials by the authors in [CREDITS.md](CREDITS.md), so please credit them too.
 
 This is not an official Anthropic product and has no connection with Anthropic.

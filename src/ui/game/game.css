@@ -68,9 +68,6 @@
   color: var(--glow);
 }
 
-#pin-game[aria-pressed='true'] svg {
-  fill: currentColor;
-}
 
 .game-realm {
   flex: 1;

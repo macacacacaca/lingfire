@@ -8,6 +8,7 @@ import { ensureDevice } from '../src/core/device.js';
 import { openStore } from '../src/core/store.js';
 import { sync } from '../src/core/sync.js';
 import { line, record } from './helpers.js';
+import { dragMouse } from './mouse.js';
 
 const TIME_LIMIT_MS = 120_000; // a slow test machine takes longer than a desk
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'lingfire-app-'));
@@ -136,6 +137,66 @@ async function run() {
   window.close();
   assert.equal(window.isDestroyed(), false, 'closing only hides the window');
 
+  // The top row moves the window. It stays where it was put, open and also for the next time.
+  const settingsFile = path.join(sandbox, 'app', 'data', 'settings.json');
+  const settings = () => (fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {});
+  await pause(400);
+  clickTray();
+  await eventually('an open window', () => window.isVisible());
+  const home = window.getBounds();
+  const [dx, dy] = [-220, home.y > 200 ? -90 : 90];
+  const isAt = (x, y, reach = 0) => Math.abs(window.getBounds().x - x) <= reach && Math.abs(window.getBounds().y - y) <= reach;
+  const drag = async (x, y) => {
+    const { x: left, y: top } = window.getBounds();
+    if (process.env.CI) {
+      let isDragged = false;
+      window.once('will-move', () => (isDragged = true));
+      await dragMouse({ x: left + 150, y: top + 20 }, { x: left + 150 + x, y: top + 20 + y });
+      if (isDragged) return;
+      assert.notEqual(process.platform, 'win32', 'the mouse can drag the window');
+      console.log('This Mac lets no program use its mouse.');
+    }
+    // At a desk the real mouse belongs to a person, so the test only reports what a drag would.
+    window.emit('will-move', {}, {});
+    window.setPosition(left + x, top + y);
+    window.emit('moved');
+  };
+  const region = (selector) => page(`getComputedStyle(document.querySelector('${selector}')).webkitAppRegion`);
+  assert.deepEqual([await region('header'), await region('#button-settings'), await region('.game-top'), await region('#pin-game')], ['drag', 'no-drag', 'drag', 'no-drag']);
+  await drag(dx, dy);
+  await eventually('a window that was dragged', () => settings().spot && isAt(home.x + dx, home.y + dy, 12));
+  const { spot } = settings();
+  await eventually('a pinned window', () => page(`Boolean(document.getElementById('button-pin'))`));
+  clickElsewhere();
+  await click('button-settings');
+  await eventually('the settings page', async () => (await text()).includes('移回圖示旁'));
+  await pause(300);
+  assert.ok(window.isVisible() && isAt(spot.x, spot.y), 'a window that was put somewhere stays there, open and with another height');
+  clickTray();
+  await pause(400);
+  clickTray();
+  await eventually('the same place the next time', () => window.isVisible() && isAt(spot.x, spot.y));
+  assert.equal(await page(`Boolean(document.getElementById('button-pin'))`), false, 'opened again, it closes like always');
+  await click('bring-back');
+  await eventually('the window next to the icon again', () => settings().spot === null && isAt(home.x, window.getBounds().y) && !isAt(spot.x, spot.y, 40));
+  await click('button-back');
+  await eventually('the first place', () => isAt(home.x, home.y));
+  window.emit('will-move', {}, {});
+  window.setPosition(home.x + dx, home.y + dy);
+  await click('button-settings');
+  await pause(100);
+  assert.ok(isAt(home.x + dx, home.y + dy), 'another page does not pull the window out of the hand');
+  window.emit('moved');
+  await eventually('its new height as soon as it rests', () => settings().spot && window.getBounds().height !== home.height && isAt(home.x + dx, home.y + dy));
+  await click('bring-back');
+  await click('button-back');
+  await eventually('the first place again', () => settings().spot === null && isAt(home.x, home.y));
+  await drag(9, 7);
+  await pause(500);
+  assert.ok(settings().spot === null && isAt(home.x, home.y), 'a small slip of the mouse moves nothing');
+  clickElsewhere();
+  await eventually('a closed window', () => !window.isVisible());
+
   await click('open-sync');
   await click('choose');
   await eventually('the other computer', async () => (await text()).includes('Other computer'));
@@ -147,19 +208,21 @@ async function run() {
   await click('stop');
   await click('button-back');
   await eventually('only this computer again', () => page(`document.querySelector('#period-today').innerText.includes('4,330')`));
-  assert.equal(JSON.parse(fs.readFileSync(path.join(sandbox, 'app', 'data', 'settings.json'), 'utf8')).syncFolder, null);
+  assert.equal(settings().syncFolder, null);
 
   await click('button-settings');
   await page(`{ const s = document.getElementById('weekStart'); s.selectedIndex = 1; s.dispatchEvent(new Event('change')); }`);
-  const settings = () => JSON.parse(fs.readFileSync(path.join(sandbox, 'app', 'data', 'settings.json'), 'utf8'));
   await eventually('a saved setting', () => settings().weekStart === 0);
   await click('button-back');
   if (!window.isVisible()) clickTray();
 
   // The game: tokens that are used now arrive in it, a beaten boss is remembered, and a closed game rests.
+  await page(`window.sounds = 0; { const { start } = AudioBufferSourceNode.prototype; AudioBufferSourceNode.prototype.start = function (...args) { window.sounds += 1; return start.apply(this, args); }; } 0`);
+  const sounds = () => page('window.sounds');
   const game = (selector) => page(`document.querySelector('#game ${selector}').innerText`);
   await click('open-game');
   await eventually('an introduction', async () => (await game('.game-card')).includes('不會多用 token'));
+  await eventually('the sound of a drawn sword', async () => (await sounds()) > 0);
   await page(`document.querySelector('.game-buttons button').click()`);
   await eventually('the usage so far, worth six times its tokens', async () => (await game('.game-count')).includes('25,980'));
   assert.equal(window.getBounds().height, 548, 'the game is not taller than the usual panel');
@@ -176,6 +239,16 @@ async function run() {
     await pause(200);
   }
   await eventually('the next realm', async () => settings().game.realm === 1 && (await game('.game-realm')).includes('築基'));
+  const heard = await sounds();
+  assert.ok(heard > 40, `a fight can be heard, not only ${heard} sounds`);
+  await click('sound-game');
+  await eventually('a game without sounds', () => settings().sound === 'off');
+  await pause(300);
+  const before = await sounds();
+  for (let i = 0; i < 5; i += 1) await pause(120).then(press);
+  assert.equal(await sounds(), before, 'it is silent when it is turned off');
+  await click('sound-game');
+  await eventually('the same loudness as before, and a sound that shows it', async () => settings().sound === 'medium' && (await sounds()) > before);
   await click('pin-game');
   clickElsewhere();
   await pause(300);
@@ -187,7 +260,9 @@ async function run() {
   const drawn = () => page(`new Promise((done) => { let n = 0; const { drawImage } = CanvasRenderingContext2D.prototype;
     CanvasRenderingContext2D.prototype.drawImage = function (...args) { n += 1; return drawImage.apply(this, args); };
     setTimeout(() => { CanvasRenderingContext2D.prototype.drawImage = drawImage; done(n); }, 500); })`);
+  const atTheEnd = await sounds();
   assert.equal(await drawn(), 0, 'a closed game draws nothing');
+  assert.equal(await sounds(), atTheEnd, 'and it is silent');
   assert.deepEqual(requested, [], 'nothing goes to the internet');
   if (process.platform === 'win32') assert.deepEqual(session.defaultSession.getSpellCheckerLanguages(), [], 'no spelling dictionary is fetched');
 }

@@ -105,6 +105,15 @@
 | [Rough-legged buzzard](https://sketchfab.com/3d-models/e440e7d726f3411aa81ae37b10357124) | Virtual Museums of Małopolska | 三足金烏 |
 | [Włocławek cup](https://sketchfab.com/3d-models/f5946ffda3a845a7a6445bbda0b4e09f) | Virtual Museums of Małopolska | 首頁 |
 
+## 音效
+
+首頁和遊戲的音效，是用下面這些樂器錄音剪接、調音再混合的；劍風、碎裂和妖獸的吼聲是寫程式合成的。做好的音效跟圖片一樣以 CC BY 4.0 釋出，標示 macacacacaca 就可以。兩份錄音都不限用途（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant)）。
+
+| 名稱 | 作者 | 用在 |
+| --- | --- | --- |
+| [VCSL](https://github.com/sgossner/VCSL) | Versilian Studios 等 | 木鼓、木塊、越南箏、手鐘、鈴、鐵砧 |
+| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios 等 | 鑼、大鼓、弦樂、法國號 |
+
 ## 宣傳片
 
 [宣傳片](README.md#宣傳片)裡的 App 和遊戲畫面，用的是上面的素材。影片另外用到下面這些，也都改過：換材質和顏色、重新打光、調整姿勢。

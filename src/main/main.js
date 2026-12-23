@@ -9,6 +9,8 @@ import { trayTitle, trayTooltip } from './tray-text.js';
 const WIDTH = 380;
 const GAP = 6; // between the window and the edges of the screen
 const REOPEN_GUARD_MS = 300;
+const HOME_REACH = 24; // px; a window that is let go this close to its place at the icon goes back there
+const LET_GO_MS = 200; // a Mac does not tell when a person lets go of a window: it is when it rests this long
 const WORKER_RESTART_MS = 5000;
 const TRAY_SETTLES_MS = 500; // a new menu bar icon moves for a moment before it finds its place
 const STARTED_AT_LOGIN = '--started-at-login';
@@ -31,6 +33,12 @@ let hiddenAt = 0;
 let trayAnimation;
 let quitting = false;
 let isPinned = false; // the panel stays open while other windows are used
+let pageHeight = 600; // what the page needs
+let placed = null; // where the program put the window last
+let isDragged = false; // by a person, since it was opened
+let isMoving = false; // and it may still be in their hand
+let isLate = false; // it has to be placed as soon as they let go
+let settling;
 let isWatching = false; // the game is open and shows new usage at once
 
 const loginItem = { args: [STARTED_AT_LOGIN] };
@@ -49,6 +57,7 @@ function sendView() {
     problem,
     isMac,
     isOpen: window.isVisible(),
+    isPinned,
     tray: trayLook(),
     version: app.getVersion(),
     openAtLogin: app.isPackaged ? app.getLoginItemSettings(loginItem).openAtLogin : null,
@@ -76,6 +85,15 @@ function update() {
   tray.setToolTip(trayTooltip(state));
   if (isMac) tray.setTitle(trayTitle(state, settings.trayText), { fontType: 'monospacedDigit' });
   sendView();
+}
+
+// Kept for the next start. If that fails, for example on a full disk, it counts until the app ends.
+function remember(changes) {
+  try {
+    settings = saveSettings(settingsFile, settings, changes);
+  } catch {
+    settings = { ...settings, ...changes };
+  }
 }
 
 function changeSettings(changes) {
@@ -112,21 +130,77 @@ function startWorker() {
   if (isWatching) watch(true);
 }
 
-// Puts the window next to the tray icon: below it on a Mac, above it with a taskbar at the bottom.
-function place(height = window.getBounds().height) {
+const within = (value, from, to) => Math.max(Math.min(value, to), from);
+
+// Next to the tray icon: below it on a Mac, above it with a taskbar at the bottom.
+function besideIcon() {
   const icon = iconBounds ?? tray.getBounds();
   const center = { x: Math.round(icon.x + icon.width / 2), y: Math.round(icon.y + icon.height / 2) };
   const { bounds, workArea } = screen.getDisplayNearestPoint(center);
-  const fitted = Math.min(height, workArea.height - 2 * GAP);
-  const left = workArea.x + GAP;
-  const right = workArea.x + workArea.width - WIDTH - GAP;
+  const height = Math.min(pageHeight, workArea.height - 2 * GAP);
   const isTop = center.y < bounds.y + bounds.height / 2;
-  window.setBounds({
-    x: Math.min(Math.max(center.x - Math.round(WIDTH / 2), left), right),
-    y: isTop ? workArea.y + GAP : workArea.y + workArea.height - fitted - GAP,
+  return {
+    x: within(center.x - Math.round(WIDTH / 2), workArea.x + GAP, workArea.x + workArea.width - WIDTH - GAP),
+    y: isTop ? workArea.y + GAP : workArea.y + workArea.height - height - GAP,
     width: WIDTH,
-    height: fitted,
-  });
+    height,
+  };
+}
+
+// Where a person dragged the window to, as far as the screens that are there now allow it.
+function atSpot({ x, y }) {
+  const { workArea } = screen.getDisplayNearestPoint({ x: x + WIDTH / 2, y });
+  const height = Math.min(pageHeight, workArea.height - 2 * GAP);
+  return {
+    x: within(x, workArea.x, workArea.x + workArea.width - WIDTH),
+    y: within(y, workArea.y, workArea.y + workArea.height - height),
+    width: WIDTH,
+    height,
+  };
+}
+
+function place() {
+  if (isMoving) {
+    isLate = true;
+    return;
+  }
+  isLate = false;
+  placed = settings.spot ? atSpot(settings.spot) : besideIcon();
+  window.setBounds(placed);
+}
+
+// Next to the icon it is like every panel there again: a click elsewhere closes it.
+function bringBack() {
+  if (settings.spot) isPinned = false;
+  remember({ spot: null });
+  isMoving = false;
+  place();
+  sendView();
+}
+
+// A person has let go of the window. It opens there from now on, and it stays open now, like a panel that
+// was torn off on a Mac.
+function settle() {
+  isMoving = false;
+  if (window.isDestroyed()) return;
+  const { x, y } = window.getBounds();
+  const isNear = (spot, reach) => Math.abs(spot.x - x) <= reach && Math.abs(spot.y - y) <= reach;
+  if (isNear(placed, 2)) {
+    if (isLate) place();
+  } else if (isNear(besideIcon(), HOME_REACH)) {
+    bringBack();
+  } else {
+    remember({ spot: { x, y } });
+    [placed, isPinned] = [{ x, y }, true];
+    if (isLate) place();
+    sendView();
+  }
+}
+
+function moved() {
+  isMoving = true;
+  clearTimeout(settling);
+  settling = setTimeout(settle, LET_GO_MS);
 }
 
 function show(bounds = tray.getBounds()) {
@@ -179,21 +253,23 @@ async function chooseSyncFolder() {
 // What the window may ask for.
 const actions = {
   ready: sendView,
-  resize: (height) => Number.isFinite(height) && place(Math.ceil(height)),
+  // Only a new height moves the window: an update must not pull it out of the hand that is dragging it.
+  resize(height) {
+    if (!Number.isFinite(height) || Math.ceil(height) === pageHeight) return;
+    pageHeight = Math.ceil(height);
+    place();
+  },
   hide,
   tray: showTrayFrames,
   refresh: () => worker.postMessage({ type: 'refresh' }),
   watch,
-  pin: (isOn) => (isPinned = isOn === true),
-  chooseSyncFolder,
-  // The game saves itself every few seconds. If that fails, for example on a full disk, the next time may work.
-  saveGame(game) {
-    try {
-      settings = saveSettings(settingsFile, settings, { game });
-    } catch {
-      settings = { ...settings, game };
-    }
+  pin(isOn) {
+    isPinned = isOn === true;
+    sendView();
   },
+  bringBack,
+  chooseSyncFolder,
+  saveGame: (game) => remember({ game }), // every few seconds
   changeSettings: (changes) => changeSettings({ ...changes }),
   openAtLogin: (openAtLogin) => {
     app.setLoginItemSettings({ ...loginItem, openAtLogin: openAtLogin === true });
@@ -225,6 +301,19 @@ function createWindow() {
     window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   }
   window.on('blur', () => isPinned || hide());
+  // Only a person causes 'will-move'. 'moved' follows when they let go, on a Mac with every step. Windows
+  // moves a window that is still held once more at the end, so nothing may place it before that.
+  window.on('will-move', () => {
+    clearTimeout(settling);
+    [isDragged, isMoving] = [true, true];
+    if (isMac) moved();
+  });
+  window.on('moved', () => isDragged && moved());
+  window.on('hide', () => {
+    clearTimeout(settling);
+    [isDragged, isMoving] = [false, false];
+  });
+  window.on('system-context-menu', (event) => event.preventDefault()); // Windows: a right click on the top row
   window.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
@@ -268,7 +357,10 @@ function start() {
   const atLogin = process.argv.includes(STARTED_AT_LOGIN) || (isMac && app.getLoginItemSettings().wasOpenedAtLogin);
   if (!atLogin) window.once('ready-to-show', () => setTimeout(show, TRAY_SETTLES_MS));
   nativeTheme.on('updated', sendView);
-  screen.on('display-metrics-changed', sendView);
+  screen.on('display-metrics-changed', () => {
+    place();
+    sendView();
+  });
   app.on('second-instance', () => show());
   app.on('activate', () => show()); // opened again on a Mac, for example because the icon is hidden behind the notch
 }

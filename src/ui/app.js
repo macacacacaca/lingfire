@@ -14,6 +14,7 @@ import {
 } from './format.js';
 import { createGame } from './game/game.js';
 import { createHero } from './hero.js';
+import { createSound } from './sound.js';
 import { effectBetween, mainLimit, status, tierOf } from './tiers.js';
 import { trayFrames } from './tray-pictures.js';
 
@@ -39,11 +40,16 @@ let view; // everything to show, sent by the main process
 let page = 'usage';
 let openPeriod = null;
 
+const pin = (isOn) => window.app.send('pin', isOn);
+const setLoudness = (sound) => window.app.send('changeSettings', { sound });
+const sound = createSound();
 const hero = createHero();
 const game = createGame({
   save: (value) => window.app.send('saveGame', value),
   watch: (isOn) => window.app.send('watch', isOn),
-  pin: (isOn) => window.app.send('pin', isOn),
+  pin,
+  sound,
+  setLoudness,
   close: () => show('usage'),
 });
 const prefersStill = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -51,6 +57,7 @@ let shown = null; // the status the hero shows, with the last known tier
 let trayDrawn = null;
 let waiting = null; // an effect that plays as soon as the window is open
 let wasOpen = false;
+let loudness = null;
 
 // el('p', 'soft', 'text') or el('button', { id: 'x', onclick }, 'text'). Leaves out empty children.
 function el(tag, attributes, ...children) {
@@ -81,12 +88,34 @@ const iconButton = (name, label, onclick, isBusy) =>
     icon(name),
   );
 
+// Only there while the panel is pinned, for example after it was dragged somewhere.
+const pinButton = () =>
+  view.isPinned &&
+  el(
+    'button',
+    {
+      id: 'button-pin',
+      class: 'icon-button',
+      'aria-pressed': 'true',
+      'aria-label': '釘住面板',
+      title: '已釘住，點別的地方也不會關。按一下取消',
+      onclick: () => pin(false),
+    },
+    icon('pin'),
+  );
+
 const row = (className, left, right = '') => el('div', className, el('div', null, left), el('div', null, right));
 const notice = (text) => el('div', { class: 'notice', role: 'status' }, icon('warning'), el('span', null, text));
 
 function show(nextPage) {
   page = nextPage;
   render();
+  window.scrollTo(0, 0);
+}
+
+function openGame() {
+  show('game');
+  sound.play('enter');
 }
 
 /* Usage page: plan limits. The hero shows the one that stops all work first. */
@@ -203,7 +232,7 @@ function tokensSection({ periods, progress }) {
   return el(
     'section',
     'tokens',
-    el('button', { id: 'open-game', class: 'button' , onclick: () => show('game') }, '修仙'),
+    el('button', { id: 'open-game', class: 'button' , onclick: openGame }, '修仙'),
     Object.entries(PERIODS).map(periodRows),
     periods.all.tokens === 0 && el('p', 'soft', '這台電腦還沒有 Claude Code 的用量紀錄。用過之後會自動出現在這裡。'),
     unpriced > 0 && notice(`有 ${shortCount(unpriced)} tokens 來自還沒有價格資料的模型，沒有算進金額。`),
@@ -256,6 +285,12 @@ const TRAY_TEXTS = [
   ['cost', '今日等值 API 價'],
   ['weekly', '每週額度已用 %'],
   ['none', '只顯示圖示'],
+];
+const LOUDNESSES = [
+  ['off', '關閉'],
+  ['low', '小聲'],
+  ['medium', '適中'],
+  ['high', '大聲'],
 ];
 const WEEK_STARTS = [
   [1, '星期一'],
@@ -314,7 +349,9 @@ function settingsPage() {
       isMac && choice('trayText', '選單列文字', TRAY_TEXTS, settings.trayText),
       choice('weekStart', '每週開始於', WEEK_STARTS, settings.weekStart),
       toggle('effects', '動畫特效', settings.effects, setEffects),
+      choice('sound', '音效', LOUDNESSES, settings.sound),
       openAtLogin !== null && toggle('openAtLogin', '登入電腦時自動開啟', openAtLogin, setOpenAtLogin),
+      settings.spot && row('setting', '面板位置', button('bring-back', '移回圖示旁', () => window.app.send('bringBack'))),
     ),
     sync &&
       el(
@@ -329,19 +366,19 @@ function settingsPage() {
       null,
       row('setting', el('span', 'soft', `靈火錄 Lingfire ${version}`), button('quit', '結束', () => window.app.send('quit'))),
       el('p', 'soft', SCOPE),
-      row('setting', '圖片素材', button('credits', '來源與授權', () => show('credits'))),
+      row('setting', '圖片和音效素材', button('credits', '來源與授權', () => show('credits'))),
     ),
   ];
 }
 
-/* Whose models and materials the pictures were made with */
+/* Whose models, materials and recordings the pictures and sounds were made with */
 
 const creditList = (credits) => credits.map(([title, author, where]) => el('p', 'credit', title, el('span', 'soft', `${author}・${where}`)));
 const creditsPage = () => [
   el(
     'section',
     null,
-    el('p', 'soft', '首頁和遊戲的圖是用 Blender 做的。模型和材質來自公開的素材庫，都改過姿勢、材質和光線。首頁的靈火是另外寫程式模擬出來的。'),
+    el('p', 'soft', '首頁和遊戲的圖是用 Blender 做的。模型和材質來自公開的素材庫，都改過姿勢、材質和光線。首頁的靈火是另外寫程式模擬出來的。音效來自公開的樂器錄音和程式合成。'),
     row('setting', '每件素材的網址和授權', button('credits-page', '在瀏覽器看', () => window.app.send('openCredits'))),
   ),
   el('section', null, el('h2', null, 'CC BY 4.0（標示作者）'), creditList(CREDITS.by)),
@@ -353,11 +390,12 @@ const creditsPage = () => [
 const headers = {
   usage: () => [
     el('h1', 'brand', '靈火錄'),
+    pinButton(),
     iconButton('refresh', '重新整理', () => window.app.send('refresh'), view.state?.quota.asking),
     iconButton('settings', '設定', () => show('settings')),
   ],
-  settings: () => [iconButton('back', '返回', () => show('usage')), el('h1', null, '設定')],
-  credits: () => [iconButton('back', '返回', () => show('settings')), el('h1', null, '圖片素材')],
+  settings: () => [iconButton('back', '返回', () => show('usage')), el('h1', null, '設定'), pinButton()],
+  credits: () => [iconButton('back', '返回', () => show('settings')), el('h1', null, '圖片和音效素材'), pinButton()],
 };
 const pages = { usage: usagePage, settings: settingsPage, credits: creditsPage };
 
@@ -383,6 +421,7 @@ function renderHero() {
   renderTray(now, isStill ? null : effect);
   hero.update(now, view);
   if (view.isOpen && !isStill && (waiting || !wasOpen)) hero.play(waiting ?? 'open');
+  if (view.isOpen && !isStill && waiting && page === 'usage') sound.play(waiting);
   if (view.isOpen) waiting = null;
   wasOpen = view.isOpen;
 }
@@ -400,8 +439,16 @@ function patch(parent, children) {
   for (const box of parent.querySelectorAll('input')) box.checked = box.defaultChecked;
 }
 
+// A new loudness can be heard at once.
+function renderSound() {
+  sound.set(view.settings.sound, view.isOpen);
+  if (loudness && loudness !== view.settings.sound) sound.play('stone-3');
+  loudness = view.settings.sound;
+}
+
 function render() {
   const focused = document.activeElement?.id;
+  renderSound();
   renderHero();
   const isGame = page === 'game';
   for (const part of ['header', 'main']) document.querySelector(part).hidden = isGame;

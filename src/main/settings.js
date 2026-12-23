@@ -5,6 +5,8 @@ const DEFAULTS = {
   weekStart: 1, // 0 Sunday, 1 Monday
   syncFolder: null,
   effects: true,
+  sound: 'medium', // 'off', 'low', 'medium' or 'high'
+  spot: null, // where the panel was dragged to, else it opens next to the icon
   game: null, // how far the cultivation game got
 };
 
@@ -15,6 +17,8 @@ const isValid = {
   weekStart: (v) => v === 0 || v === 1,
   syncFolder: (v) => v === null || (typeof v === 'string' && v !== ''),
   effects: (v) => typeof v === 'boolean',
+  sound: (v) => ['off', 'low', 'medium', 'high'].includes(v),
+  spot: (v) => v === null || (Number.isInteger(v?.x) && Number.isInteger(v?.y)),
   game: (v) => v === null || (Number.isInteger(v?.realm) && v.realm >= 0 && v.realm < 10),
 };
 

@@ -1,6 +1,7 @@
 // The cultivation game: a second page of the panel. It only shows tokens that Claude Code has used
 // anyway, read from the files on this computer. It asks nobody for anything and uses no tokens.
 import { fullCount, shortCount } from '../format.js';
+import { SILENT } from '../sound.js';
 import { loadMonster, loadRealm, releaseArt } from './art.js';
 import { BOSSES } from './bosses.js';
 import { layer } from './paint.js';
@@ -46,6 +47,7 @@ const MARKUP = `
     <button class="icon-button" id="close-game" aria-label="返回用量" title="返回用量"><svg aria-hidden="true"><use href="#back"/></svg></button>
     <div class="game-realm"><strong></strong><span></span></div>
     <div class="game-flow"><strong></strong><span></span></div>
+    <button class="icon-button" id="sound-game"><svg aria-hidden="true"><use/></svg></button>
     <button class="icon-button" id="pin-game" aria-pressed="false" aria-label="釘住面板" title="釘住：切到別的視窗也不會關"><svg aria-hidden="true"><use href="#pin"/></svg></button>
   </div>
   <button class="game-stone" id="open-stones" title="靈石品階" hidden><span><strong></strong><small></small></span><canvas></canvas></button>
@@ -83,9 +85,9 @@ const merge = (stones) => ({
   power: sum(stones.map(({ power }) => power)),
 });
 
-// save(game) keeps the game, pin(isOn) keeps the panel open while other windows are used, close() goes
-// back to the usage page.
-export function createGame({ save, watch, pin, close }) {
+// save(game) keeps the game, pin(isOn) keeps the panel open while other windows are used, setLoudness(name)
+// is for its sounds, close() goes back to the usage page.
+export function createGame({ save, watch, pin, sound = SILENT, setLoudness, close }) {
   const node = document.createElement('section');
   node.id = 'game';
   node.hidden = true;
@@ -96,7 +98,7 @@ export function createGame({ save, watch, pin, close }) {
     ['realm', 'flow', 'stone', 'boss', 'life', 'title', 'card', 'say', 'count', 'side', 'act', 'bar'].map((name) => [name, find(`.game-${name}`)]),
   );
   const canvas = find('canvas');
-  const stage = createStage(canvas);
+  const stage = createStage(canvas, sound);
 
   let game = null; // what is saved
   let known = null; // what was collected so far, see rules.js
@@ -258,6 +260,7 @@ export function createGame({ save, watch, pin, close }) {
   }
 
   function showGain(kills) {
+    sound.play('gain', { delay: 0.1 });
     stage.number(`+${fullCount(kills)} 攻擊`, 'gain', [318, 458], { delay: 0.1 });
     pulse(parts.side.lastElementChild);
   }
@@ -475,16 +478,36 @@ export function createGame({ save, watch, pin, close }) {
   find('#close-game').addEventListener('click', close);
   parts.stone.addEventListener('click', explainStones);
 
-  function setPinned(isOn) {
+  // The panel can also be pinned by dragging it somewhere.
+  let isPinned = false;
+  function showPin(isOn, isOpen) {
+    if (isOn === isPinned) return;
+    isPinned = isOn;
     find('#pin-game').setAttribute('aria-pressed', String(isOn));
-    pin(isOn);
+    if (isOpen && mode !== 'closed') say(isOn ? '已釘住，切到別的視窗也看得到' : '已取消釘住', 2.4);
   }
-  find('#pin-game').addEventListener('click', (event) => {
-    const isOn = event.currentTarget.getAttribute('aria-pressed') !== 'true';
-    setPinned(isOn);
-    say(isOn ? '已釘住，切到別的視窗也看得到' : '已取消釘住', 2.4);
+  find('#pin-game').addEventListener('click', () => {
+    pin(!isPinned);
     node.focus({ preventScroll: true });
   });
+
+  let loudness = null;
+  let lastLoudness = 'medium'; // comes back when the sounds are turned on again
+  function showLoudness(name) {
+    if (name === loudness) return;
+    loudness = name;
+    if (name !== 'off') lastLoudness = name;
+    const label = name === 'off' ? '打開音效' : '關掉音效';
+    const button = find('#sound-game');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.querySelector('use').setAttribute('href', name === 'off' ? '#silent' : '#sound');
+  }
+  find('#sound-game').addEventListener('click', () => {
+    setLoudness(loudness === 'off' ? lastLoudness : 'off');
+    node.focus({ preventScroll: true });
+  });
+  node.addEventListener('click', (event) => event.target.closest('button') && sound.play('tick'));
 
   /* Texts and numbers around the picture */
 
@@ -575,6 +598,7 @@ export function createGame({ save, watch, pin, close }) {
     parts.card.hidden = true;
     parts.title.classList.remove('is-on');
     hush();
+    sound.prepare();
     canvas.classList.add('is-loading'); // it fades in as soon as its pictures are there
     Promise.race([Promise.all([loadStones(), loadRealm(game.realm), loadMonster(kindAt(now().monster))]), new Promise((go) => setTimeout(go, 900))]).finally(() => canvas.classList.remove('is-loading'));
     stage.show(game.realm);
@@ -606,6 +630,8 @@ export function createGame({ save, watch, pin, close }) {
     update(view, still) {
       isStill = still;
       stage.setStill(still);
+      showPin(view.isPinned, view.isOpen);
+      showLoudness(view.settings.sound);
       game ??= { ...NEW_GAME, ...view.settings.game };
       if (!view.state?.periods) return;
       const updated = fullUpdate(known, view.state);
@@ -642,7 +668,6 @@ export function createGame({ save, watch, pin, close }) {
         else if (game.seenAt || mode !== 'card') keep();
         mode = 'closed';
         fight = null;
-        setPinned(false);
         releaseTimer = setTimeout(() => {
           forgetScenes();
           releaseArt();

@@ -191,6 +191,15 @@ body:has(.hero[hidden]) header {
   background: var(--ground);
 }
 
+/* The top row moves the window, here and in the game. */
+header,
+.game-top {
+  -webkit-app-region: drag;
+}
+header button,
+#game button {
+  -webkit-app-region: no-drag;
+}
 header h1 {
   flex: 1;
   font-size: 14px;
@@ -216,6 +225,9 @@ header .brand {
 .icon-button:hover {
   background: var(--hover);
   color: var(--ink);
+}
+.icon-button[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 
 .busy svg {

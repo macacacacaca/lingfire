@@ -1,4 +1,4 @@
-// Models and materials from public libraries that the pictures were made with. The same list as CREDITS.md, which also has the links.
+// Models, materials and recordings from public libraries that the pictures and sounds were made with. The same list as CREDITS.md, which also has the links.
 // [title, author, where it is used]
 export const CREDITS = {
   by: [
@@ -87,6 +87,8 @@ export const CREDITS = {
     ['brass_goblets', 'Tina', '首頁'],
     ['Bull Head', 'Tina', '雷雲獸'],
     ['Lion Head', 'Tina', '隕星妖'],
+    ['VCSL', 'Versilian Studios 等', '音效'],
+    ['VSCO 2 Community Edition', 'Versilian Studios 等', '音效'],
     ['Chalice', 'Virtual Museums of Małopolska', '首頁'],
     ['Ding censer with an openwork cover', 'Virtual Museums of Małopolska', '首頁'],
     ['Rough-legged buzzard', 'Virtual Museums of Małopolska', '三足金烏'],

@@ -1,4 +1,5 @@
 // Draws the game and plays its moments. It knows nothing about rules or tokens.
+import { SILENT } from '../sound.js';
 import { loadBoss, loadRealm } from './art.js';
 import { BOSSES } from './bosses.js';
 import { drawCultivator, drawSword, swordPlaces } from './cultivator.js';
@@ -54,7 +55,9 @@ const LUNGE_IS_OVER = 0.35;
 const LIFE = { radius: 62, from: Math.PI * 0.72, to: Math.PI * 0.28 }; // the arc under a monster
 const HURT = { monster: 0.4, boss: 0.28 };
 
-export function createStage(canvas) {
+const side = (x) => clamp((x - WIDTH / 2) / WIDTH, -0.5, 0.5); // left or right, for a sound
+
+export function createStage(canvas, sound = SILENT) {
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = WIDTH * scale;
   canvas.height = HEIGHT * scale;
@@ -153,7 +156,8 @@ export function createStage(canvas) {
               scale: place.scale,
             });
           },
-          end: () =>
+          end: () => {
+            sound.play('swish', { pan: side(from[0]) });
             play({
               length: FLIGHT,
               draw: (part) => {
@@ -167,10 +171,12 @@ export function createStage(canvas) {
               },
               end: () => {
                 hitAt(to, power, angle - 0.9, c);
+                sound.play('cut', { gain: mix(0.6, 1, power), pan: side(to[0]) });
                 hit?.(to);
                 after(0.25, () => swordsBackAt.set(index, clock.game));
               },
-            }),
+            });
+          },
         });
       },
     });
@@ -192,6 +198,7 @@ export function createStage(canvas) {
       stoppedAt = clock.real;
       after(delay + length * OPEN, () => (stopped = Math.max(stopped, STONE_STOP)));
     }
+    after(delay + length * OPEN, () => sound.stone(grade, { mode: realm % 5, gain: mix(0.65, 1, size), pan: side(via[0]) }));
     play({ delay, length, end: done, draw: (part) => drawStoneAbsorb(ctx, { part, from: start, via, to: BELLY, grade, shine, size, seed, rings: !inFight }) });
   }
 
@@ -214,6 +221,7 @@ export function createStage(canvas) {
     play({ length: 0.75, draw: (part) => at(ctx, ...ENEMY, () => drawRemains(ctx, { part, colors: c, seed, index: kind, time })) });
   }
   function bossRemains() {
+    sound.play('burst');
     const c = colors();
     for (let i = 0; i < 9; i += 1) {
       const [seed, x, y] = [Math.floor(random() * 1e6), (random() - 0.5) * 190, (random() - 0.5) * 130];
@@ -323,7 +331,10 @@ export function createStage(canvas) {
     enemyAt: ENEMY,
     currentCore,
     strike,
-    slash: (place, power) => hitAt(place, power, -0.9 + random() * 0.6),
+    slash(place, power) {
+      hitAt(place, power, -0.9 + random() * 0.6);
+      sound.play(power > 0.5 ? 'weak' : 'cut', { pan: side(place[0]) });
+    },
     absorb,
     absorbStone,
     number,
@@ -361,6 +372,7 @@ export function createStage(canvas) {
 
     kill(nextKind) {
       if (enemy) monsterRemains(enemy);
+      sound.play('kill');
       enemy = null;
       life = 1;
       trauma = Math.max(trauma, 0.35);
@@ -370,10 +382,12 @@ export function createStage(canvas) {
 
     boss() {
       newEnemy('boss', realm);
+      sound.play('boss');
     },
 
     // Every frame of a fight: how the boss feels and where it is about to strike.
     fight({ warning: next, rage, isOpen }) {
+      if (next && !warning) sound.play('warning', { pan: side(DANGER[next.place][0]) });
       warning = next;
       if (!enemy) return;
       if (next) enemy.windup = next.part;
@@ -385,6 +399,7 @@ export function createStage(canvas) {
       const c = colors();
       const [seed, from, danger] = [Math.floor(random() * 1e6), [ENEMY[0], ENEMY[1] + 30], DANGER[place]];
       const to = isBlocked ? danger : BELLY;
+      sound.play(isBlocked ? 'parry' : 'hurt');
       play({ length: 0.35, real: true, draw: (part) => drawLightning(ctx, { part, from, to, colors: c, seed, power: isBlocked ? 0.5 : 1 }) });
       if (isBlocked) {
         play({ length: 0.45, real: true, draw: (part) => drawParry(ctx, { part, x: danger[0], y: danger[1], colors: c, seed }) });
@@ -400,6 +415,7 @@ export function createStage(canvas) {
 
     // A small step up inside a realm.
     breakthrough() {
+      sound.play('rise');
       for (let i = 0; i < 6; i += 1) absorb({ size: 0.9, delay: i * 0.07 });
       const [c, seed] = [colors(), Math.floor(random() * 1e6)];
       play({ delay: 0.5, length: 0.6, depth: 0, draw: (part) => at(ctx, ...BELLY, () => drawParry(ctx, { part, x: 0, y: 0, colors: c, seed }), { scale: 2.2 }) });
@@ -412,9 +428,16 @@ export function createStage(canvas) {
       const paintSword = (context, { glow }) => drawSword(context, { realm: which, glow });
       const count = 10 + which * 3;
       play({ length: RAIN, draw: (part) => drawSwordRain(ctx, { part, to: ENEMY, colors: c, seed, count, drawSword: paintSword }) });
-      for (const part of swordRainHits(count)) after(RAIN * part, () => enemy && (enemy.hurt = Math.max(enemy.hurt, 0.45)));
+      sound.play('rain');
+      for (const part of swordRainHits(count)) {
+        after(RAIN * part, () => {
+          if (enemy) enemy.hurt = Math.max(enemy.hurt, 0.45);
+          sound.play('cut', { gain: 0.6, pan: random() - 0.5 });
+        });
+      }
       after(RAIN * 0.86, () => {
         hitAt(ENEMY, 1);
+        sound.play('rain-end');
         trauma = 1;
         land();
       });
@@ -425,6 +448,7 @@ export function createStage(canvas) {
       [warning, enemy.rageGoal, enemy.hurt, enemy.isOpen] = [null, 1, 1, 0];
       trauma = 1;
       if (!isStill) [stopped, slowed] = [0.2, 0.9];
+      sound.play('fall');
       hitAt(ENEMY, 1, 0.5);
       hitAt(ENEMY, 1, -0.7);
       play({ length: 0.8, draw: (part) => enemy && ([enemy.leaving, enemy.hurt] = [easeInOut(part), 0.7 - part * 0.5]), end: () => (enemy = null) });
@@ -435,6 +459,7 @@ export function createStage(canvas) {
     // The boss turns away after it has won.
     bossLeaves(done) {
       warning = null;
+      sound.play('lose');
       play({ length: 0.9, draw: (part) => enemy && (enemy.leaving = easeInOut(part)), end: () => ((enemy = null), done()) });
     },
 
@@ -442,6 +467,8 @@ export function createStage(canvas) {
       const [c, next, to] = [colors(), PLACES[realm + 1], realm + 1];
       scene(to);
       ascension = { part: 0, to };
+      sound.play('ascend');
+      after(ASCENSION * NEW_PLACE, () => sound.play('ascend-open'));
       play({
         length: ASCENSION,
         draw: (part) => {
@@ -457,6 +484,7 @@ export function createStage(canvas) {
       });
       for (const [share, seed] of [[0.1, 1], [0.2, 2], [0.29, 3]]) {
         after(ASCENSION * share, () => {
+          sound.play('thunder', { gain: 0.6 + seed * 0.13, pan: (seed - 2) * 0.35 });
           play({ length: 0.35, real: true, draw: (part) => drawLightning(ctx, { part, from: [190 + (seed - 2) * 70, -10], to: BELLY, colors: c, seed, power: 0.7 + seed * 0.1 }) });
           trauma = Math.max(trauma, 0.4 + seed * 0.1);
         });
