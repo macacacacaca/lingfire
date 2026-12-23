@@ -1,6 +1,7 @@
-# Tests and packages the app on a Mac and on Windows.
-# The installers of a normal run stay on its page for a few days. A version tag such as v0.1.0
-# also puts them into a draft release, which a person looks at before publishing it.
+# Tests and packages the app on Windows. GitHub is often short of Macs, and a run that gets none counts
+# as failed, so the Mac app is tested and packaged at a desk: npm test, npm run test:app, npm run dist.
+# The installers of a normal run stay on its page for a few days. A version tag such as v0.1.0 also
+# puts them into a draft release. A person adds the ones for the Mac before publishing it.
 name: Build
 on:
   push:
@@ -9,6 +10,11 @@ on:
     paths-ignore: ['**.md', 'docs/**'] # a change of text needs no build; tags are always built
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Also on a Mac, if GitHub has one free
+        type: boolean
+        default: false
 permissions:
   contents: read
 # The actions are named by commit, so that nobody can change what builds the installers.
@@ -17,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.mac && '["macos-latest", "windows-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -32,8 +38,6 @@ jobs:
       - run: npm test
       - run: npm run test:app
       - run: npm run dist
-        env:
-          CSC_FOR_PULL_REQUEST: true # otherwise the Mac app of a pull request gets no signature at all and cannot start
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-${{ matrix.os }}
