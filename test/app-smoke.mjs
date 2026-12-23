@@ -144,7 +144,9 @@ async function run() {
   clickTray();
   await eventually('an open window', () => window.isVisible());
   const home = window.getBounds();
-  const [dx, dy] = [-220, home.y > 200 ? -90 : 90];
+  const { workArea } = screen.getDisplayMatching(home);
+  const below = workArea.y + workArea.height - home.y - home.height; // a panel that fills a small screen cannot go down
+  const [dx, dy] = [-220, home.y > 200 ? -90 : Math.min(90, below)];
   const isAt = (x, y, reach = 0) => Math.abs(window.getBounds().x - x) <= reach && Math.abs(window.getBounds().y - y) <= reach;
   const drag = async (x, y) => {
     const { x: left, y: top } = window.getBounds();
