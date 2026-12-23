@@ -41,7 +41,7 @@ Mac 需要 macOS 14 以上，Windows 需要 Windows 10 以上。
 
 **Windows**：執行 `.exe` 安裝檔。如果出現藍色的 SmartScreen 畫面，按「其他資訊 → 仍要執行」。每次更新版本都可能再出現一次。圖示可能收在工作列右下角的 `^` 裡，可以把它拖出來。如果 Windows 說它被「智慧型應用程式控制」封鎖，而且沒有「仍要執行」可以按，這台電腦就裝不了這個沒有簽章的版本。
 
-Windows 版還沒有在真的 Windows 電腦上試過。遇到問題，請到 [Issues](../../issues) 告訴我。
+Windows 版目前只在 GitHub 的 Windows 電腦上自動測試過，還沒有人在自己的電腦上用過。遇到問題，請到 [Issues](../../issues) 告訴我。
 
 打開後，面板會出現在選單列或系統匣的圖示旁邊，點別的地方就會收起來。之後左鍵點圖示打開面板，右鍵有選單。如果圖示被瀏海或其他圖示擠掉，再打開一次 App 就會出現面板。
 
@@ -179,7 +179,7 @@ Lingfire makes no network connections itself, and it never uses or stores your C
 
 **Mac:** open the `.dmg`, drag Lingfire to Applications and open it from there. The app has no paid Apple signature, so the first launch is blocked. Click **Done** (not **Move to Trash**), go to System Settings > Privacy & Security, scroll down, click **Open Anyway** and confirm with your Mac password. The button is there for only about an hour; if it is gone, open the app again.
 
-**Windows:** run the `.exe`. If SmartScreen appears, choose **More info > Run anyway**. If Smart App Control blocks it, this unsigned version cannot be installed on that computer. The Windows version has not been tried on a real Windows computer yet, so please report problems in [Issues](../../issues).
+**Windows:** run the `.exe`. If SmartScreen appears, choose **More info > Run anyway**. If Smart App Control blocks it, this unsigned version cannot be installed on that computer. So far the Windows version has only been tested automatically on GitHub's Windows computers, not by a person, so please report problems in [Issues](../../issues).
 
 The panel opens next to the icon in the menu bar or system tray and closes when you click elsewhere. Left-click the icon to open it again, right-click for a menu.
 

@@ -111,7 +111,8 @@ export function cloudFolders() {
   } else {
     offer('iCloud Drive', path.join(home, 'iCloudDrive'));
     offer('OneDrive', process.env.OneDrive);
-    if (isWindows) for (const drive of 'GHIJ') offer('Google Drive', `${drive}:\\My Drive`);
+    // Google Drive names its folder in the language of the computer.
+    if (isWindows) for (const drive of 'GHIJ') for (const name of ['My Drive', '我的雲端硬碟']) offer('Google Drive', `${drive}:\\${name}`);
   }
   if (!found.some((f) => f.name === 'Dropbox')) offer('Dropbox', path.join(home, 'Dropbox'));
   return found;
