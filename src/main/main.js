@@ -153,13 +153,23 @@ function toggle(_event, bounds) {
   else if (Date.now() - hiddenAt > REOPEN_GUARD_MS) show(bounds);
 }
 
+// Where choosing a folder starts. Windows reports an error when its Documents folder is gone, for example
+// because it was moved to a drive that is not there now.
+function startFolder() {
+  try {
+    return settings.syncFolder ?? cloudFolders()[0]?.path ?? app.getPath('documents');
+  } catch {
+    return undefined;
+  }
+}
+
 async function chooseSyncFolder() {
   app.focus({ steal: true });
   const { canceled, filePaths } = await dialog.showOpenDialog({
     title: '選擇同步資料夾',
     message: '選一個會同步到雲端的資料夾，每台電腦都選同一個',
     buttonLabel: '用這個資料夾',
-    defaultPath: settings.syncFolder ?? cloudFolders()[0]?.path ?? app.getPath('documents'),
+    defaultPath: startFolder(),
     properties: ['openDirectory', 'createDirectory'],
   });
   if (!canceled) changeSettings({ syncFolder: filePaths[0] });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, session, Tray } from 'electron';
+import { app, BrowserWindow, dialog, screen, session, Tray } from 'electron';
 import { ensureDevice } from '../src/core/device.js';
 import { openStore } from '../src/core/store.js';
 import { sync } from '../src/core/sync.js';
@@ -119,7 +119,10 @@ async function run() {
   assert.ok(await page(`window.tokens.isConnected`), 'an update leaves the parts alone that did not change');
   showLimit(60, -1);
   await eventually('no old percentage after a reset', async () => /已重置/.test(await text()) && !/60%/.test(await text()));
-  await eventually('a window as tall as its content', async () => window.getBounds().height === (await page('document.body.offsetHeight')));
+  await eventually('a window as tall as its content, or as the screen allows', async () => {
+    const room = screen.getDisplayMatching(window.getBounds()).workArea.height - 12;
+    return window.getBounds().height === Math.min(await page('document.body.offsetHeight'), room);
+  });
 
   clickElsewhere();
   await eventually('clicking elsewhere closes the window', () => !window.isVisible());
